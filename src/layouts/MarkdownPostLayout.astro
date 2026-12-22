@@ -3,13 +3,18 @@ import BaseLayout from '@/layouts/BaseLayout.astro';
 import { Image } from 'astro:assets';
 import { formatDate, generateExcerpt } from '@/utils';
 import Disqus from '@/components/Disqus.astro';
+import TableOfContents, {
+  InlineTableOfContents,
+  type TocHeading,
+} from '@/components/custom/TableOfContents';
 
 interface Props {
   frontmatter: any;
   body?: string;
+  headings?: TocHeading[];
 }
 
-const { frontmatter, body } = Astro.props;
+const { frontmatter, body, headings = [] } = Astro.props;
 const description =
   frontmatter.description ||
   (body ? generateExcerpt(body, 160) : `Read ${frontmatter.title} on AzBagas.`);
@@ -22,21 +27,25 @@ const description =
   article={true}
   publishedDate={frontmatter.publishedDate}
 >
-  <article
-    class="prose max-w-none dark:prose-invert mx-auto mt-10 mb-24 break-words"
-  >
-    <p>{formatDate(frontmatter.publishedDate)}</p>
-    <h1>{frontmatter.title}</h1>
-    <p>By <span class="font-semibold">Azhar Bagaskara</span></p>
-    <Image
-      src={frontmatter.featuredImage}
-      alt={frontmatter.title}
-      class="rounded-lg"
-      loading="eager"
-      fetchpriority="high"
-    />
-    <slot />
-  </article>
+  <div class="relative">
+    <article
+      class="prose max-w-none dark:prose-invert mx-auto mt-10 mb-24 break-words"
+    >
+      <p>{formatDate(frontmatter.publishedDate)}</p>
+      <h1>{frontmatter.title}</h1>
+      <p>By <span class="font-semibold">Azhar Bagaskara</span></p>
+      <Image
+        src={frontmatter.featuredImage}
+        alt={frontmatter.title}
+        class="rounded-lg"
+        loading="eager"
+        fetchpriority="high"
+      />
+      <InlineTableOfContents headings={headings} client:load />
+      <slot />
+    </article>
+    <TableOfContents headings={headings} client:load />
+  </div>
   <hr class="mb-16" />
   <Disqus />
 </BaseLayout>
@@ -53,17 +62,18 @@ const description =
 </style>
 
 <script>
-  // Make a link tag in article target blank
+  // Make external links in article open in a new tab
   document.querySelectorAll('article a').forEach((el) => {
+    const href = el.getAttribute('href');
+    if (
+      el.hasAttribute('data-toc-link') ||
+      el.hasAttribute('data-footnote-ref') ||
+      el.hasAttribute('data-footnote-backref') ||
+      (href && href.startsWith('#'))
+    ) {
+      el.setAttribute('target', '_self');
+      return;
+    }
     el.setAttribute('target', '_blank');
-  });
-
-  // Make footnote ref and backref target self
-  document.querySelectorAll('a[data-footnote-backref]').forEach((el) => {
-    el.setAttribute('target', '_self');
-  });
-
-  document.querySelectorAll('a[data-footnote-ref]').forEach((el) => {
-    el.setAttribute('target', '_self');
   });
 </script>

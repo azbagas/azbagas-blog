@@ -11,8 +11,8 @@ export async function getStaticPaths() {
 }
 
 const { project } = Astro.props;
-const { Content } = await render(project);
+const { Content, headings } = await render(project);
 ---
-<MarkdownProjectLayout frontmatter={project.data}>
+<MarkdownProjectLayout frontmatter={project.data} headings={headings}>
   <Content components={{ Alert }} />
 </MarkdownProjectLayout>
