@@ -5,8 +5,17 @@ import BaseLayout from '@/layouts/BaseLayout.astro';
 import { Image } from 'astro:assets';
 import { Icon } from 'astro-icon/components';
 import { formatDateMonth } from '@/utils';
+import TableOfContents, {
+  InlineTableOfContents,
+  type TocHeading,
+} from '@/components/custom/TableOfContents';
 
-const { frontmatter } = Astro.props;
+interface Props {
+  frontmatter: any;
+  headings?: TocHeading[];
+}
+
+const { frontmatter, headings = [] } = Astro.props;
 const technologies = filterSkills(frontmatter.technologies);
 
 const projectSchema = {
@@ -24,36 +33,40 @@ const projectSchema = {
   image={frontmatter.featuredImage}
   structuredData={projectSchema}
 >
-  <article class="prose dark:prose-invert mx-auto mt-10 max-w-none">
-    <h1>{frontmatter.title}</h1>
-    <Image
-      src={frontmatter.featuredImage}
-      alt={frontmatter.title}
-      class="rounded-lg"
-    />
-    <div class="not-prose">
-      <h3 class="font-bold">Role</h3>
-      <p>{frontmatter.role}</p>
+  <div class="relative">
+    <article class="prose dark:prose-invert mx-auto mt-10 max-w-none">
+      <h1>{frontmatter.title}</h1>
+      <Image
+        src={frontmatter.featuredImage}
+        alt={frontmatter.title}
+        class="rounded-lg"
+      />
+      <div class="not-prose">
+        <h3 class="font-bold">Role</h3>
+        <p>{frontmatter.role}</p>
 
-      <h3 class="font-bold mt-6">Work Time</h3>
-      <p>{formatDateMonth(frontmatter.startDate)} - {formatDateMonth(frontmatter.endDate)}</p>
-      
-      <!-- <h3 class="font-bold mt-6">Project Status</h3>
-      <p class="flex items-center gap-2">
-        <Icon
-          name="mdi:circle"
-          class={frontmatter.status === 'Public'
-            ? 'text-green-500'
-            : 'text-red-500'}
-        />
-        {frontmatter.status}
-      </p> -->
+        <h3 class="font-bold mt-6">Work Time</h3>
+        <p>{formatDateMonth(frontmatter.startDate)} - {formatDateMonth(frontmatter.endDate)}</p>
+        
+        <!-- <h3 class="font-bold mt-6">Project Status</h3>
+        <p class="flex items-center gap-2">
+          <Icon
+            name="mdi:circle"
+            class={frontmatter.status === 'Public'
+              ? 'text-green-500'
+              : 'text-red-500'}
+          />
+          {frontmatter.status}
+        </p> -->
 
-      <h3 class="font-bold mt-6">Technologies Used in My Role</h3>
-      <SkillList skills={technologies} />
-    </div>
-    <slot />
-  </article>
+        <h3 class="font-bold mt-6">Technologies Used in My Role</h3>
+        <SkillList skills={technologies} />
+      </div>
+      <InlineTableOfContents headings={headings} client:load />
+      <slot />
+    </article>
+    <TableOfContents headings={headings} client:load />
+  </div>
 </BaseLayout>
 
 <style is:global>
@@ -68,17 +81,18 @@ const projectSchema = {
 </style>
 
 <script>
-  // Make a link tag in article target blank
+  // Make external links in article open in a new tab
   document.querySelectorAll('article a').forEach((el) => {
+    const href = el.getAttribute('href');
+    if (
+      el.hasAttribute('data-toc-link') ||
+      el.hasAttribute('data-footnote-ref') ||
+      el.hasAttribute('data-footnote-backref') ||
+      (href && href.startsWith('#'))
+    ) {
+      el.setAttribute('target', '_self');
+      return;
+    }
     el.setAttribute('target', '_blank');
-  });
-
-  // Make footnote ref and backref target self
-  document.querySelectorAll('a[data-footnote-backref]').forEach((el) => {
-    el.setAttribute('target', '_self');
-  });
-
-  document.querySelectorAll('a[data-footnote-ref]').forEach((el) => {
-    el.setAttribute('target', '_self');
   });
 </script>
